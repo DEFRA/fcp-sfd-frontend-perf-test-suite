@@ -25,6 +25,18 @@ The CRN CSV config is shared by all threads and does not recycle, and it stops a
 
 For a CRN to work on an environment, it must exist in both the Defra ID stub dataset for that environment and the DAL mock. If sign-in fails with a 400 from the id-stub, the CRN is missing from the stub dataset.
 
+`scenarios/data/Postcodes15k.csv` has eight postcodes removed (`NR10 5FE`, `NN8 9TA`, `S1 2LE`, `DE21 4AZ`, `PL33 9YZ`, `NN7 1WG`, `WN3 6XR`, `W1F 8PS`) because the frontend answers 400 "No addresses found for this postcode" for them on perf-test.
+
+The name change step posts generated names (`Perf…` and `Test…` plus a random suffix). It does not post back the name read from the page, because that value is HTML-escaped and grows on every run until it passes the frontend's 100 character limit.
+
+## Failed requests
+
+Every failed request is easy to trace:
+
+- The report's Errors table and the CSV `responseMessage` show the page's error text, for example `400/Bad Request - No addresses found for this postcode`.
+- The CSV has `reqId` and `failReason` columns. `reqId` is the `X-cdp-request-id` header, which is the nginx `request_id` and the `trace.id` in the service logs.
+- The container prints one `SAMPLE_FAILED label=… code=… reqId=… postcode=… reason=… assertion=…` line per failed request. In the CDP test suite logs, search the `log` field for `SAMPLE_FAILED`.
+
 ## Local Testing with Docker Compose
 
 You can run the entire performance test stack locally using Docker Compose, including LocalStack, Redis, and the target service. This is useful for development, integration testing, or verifying your test scripts **before committing to `main`**, which will trigger GitHub Actions to build and publish the Docker image.

@@ -50,6 +50,7 @@ jmeter -n -t ${SCENARIOFILE} -e -l "${REPORTFILE}" -o ${JM_REPORTS} -j ${LOGFILE
 -JDURATION_SECONDS="${DURATION_SECONDS}" \
 -JLOOP_COUNT="${LOOP_COUNT}" \
 -JTHROUGHPUT="${THROUGHPUT}" \
+-Jsample_variables=reqId,failReason \
 -JJM_SCENARIOS="${JM_SCENARIOS}"
 
 # Publish the results into S3 so they can be displayed in the CDP Portal
