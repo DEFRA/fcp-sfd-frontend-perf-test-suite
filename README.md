@@ -21,7 +21,7 @@ The CDP Platform runs test suites in much the same way it runs any other service
 
 The list holds the `CRN` header line followed by 592 synthetic CRNs (`9500001000` upwards) taken from the performance data in `fcp-dal-upstream-services-mock` (`src/factories/sfd-test-data/performance.js`). Only CRNs linked to exactly one business are included, because the test plan picks the business automatically after sign-in. Seven people (`9500105`, `9500133`, `9500211`, `9500307`, `9500349`, `9500477`, `9500493`) are left out because the mock generated an email with an apostrophe for them, and the mock rejects that email when the plan changes their name.
 
-The CRN CSV config stops a thread when the list runs out, so keep the list at least as long as the number of sign-ins a run needs.
+The CRN CSV config is shared by all threads and does not recycle, and it stops a thread when the list runs out. The setUp thread group also reads 0 to 20 lines before the run starts, so keep the list at least 20 entries longer than the number of sign-ins a run needs.
 
 For a CRN to work on an environment, it must exist in both the Defra ID stub dataset for that environment and the DAL mock. If sign-in fails with a 400 from the id-stub, the CRN is missing from the stub dataset.
 
