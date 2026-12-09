@@ -230,6 +230,38 @@
         <stringProp name="filename"></stringProp>
       </ResultCollector>
       <hashTree/>
+      <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Capture request id and failure reason">
+        <stringProp name="scriptLanguage">groovy</stringProp>
+        <stringProp name="parameters"></stringProp>
+        <stringProp name="filename"></stringProp>
+        <stringProp name="cacheKey">true</stringProp>
+        <stringProp name="script">def headerLine = (prev.getResponseHeaders() ?: &apos;&apos;).readLines().find { it.toLowerCase().startsWith(&apos;x-cdp-request-id:&apos;) }
+vars.put(&apos;reqId&apos;, headerLine ? headerLine.substring(headerLine.indexOf(&apos;:&apos;) + 1).trim() : &apos;none&apos;)
+vars.put(&apos;failReason&apos;, &apos;&apos;)
+def code = prev.getResponseCode() ?: &apos;&apos;
+if (code.startsWith(&apos;4&apos;) || code.startsWith(&apos;5&apos;)) {
+  def body = prev.getResponseDataAsString() ?: &apos;&apos;
+  def start = body.indexOf(&apos;govuk-error-summary__list&apos;)
+  def end = start &lt; 0 ? -1 : body.indexOf(&apos;&lt;/ul&gt;&apos;, start)
+  def reason = end &lt; 0 ? &apos;no error summary&apos; : body.substring(start, end).replaceAll(&apos;&lt;[^&gt;]*&gt;&apos;, &apos; &apos;).tokenize().drop(1).join(&apos; &apos;).take(120)
+  vars.put(&apos;failReason&apos;, reason)
+  prev.setResponseMessage(((prev.getResponseMessage() ?: &apos;&apos;) + &apos; - &apos; + reason).toString())
+}</stringProp>
+        <stringProp name="TestPlan.comments">Puts the CDP request id (matches nginx request_id and the trace.id in the app logs) in the reqId variable, and the page&apos;s error text in the response message so the report Errors table shows it.</stringProp>
+      </JSR223PostProcessor>
+      <hashTree/>
+      <JSR223Listener guiclass="TestBeanGUI" testclass="JSR223Listener" testname="Log failed samples to stdout">
+        <stringProp name="scriptLanguage">groovy</stringProp>
+        <stringProp name="parameters"></stringProp>
+        <stringProp name="filename"></stringProp>
+        <stringProp name="cacheKey">true</stringProp>
+        <stringProp name="script">if (!sampleResult.isSuccessful() &amp;&amp; !(sampleResult.getResponseMessage() ?: &apos;&apos;).startsWith(&apos;Number of samples in transaction&apos;)) {
+  def assertionFailures = sampleResult.getAssertionResults().findAll { it.isFailure() || it.isError() }.collect { it.getFailureMessage() }.join(&apos;; &apos;)
+  println &quot;SAMPLE_FAILED label=${sampleResult.getSampleLabel()} code=${sampleResult.getResponseCode()} reqId=${vars?.get(&apos;reqId&apos;)} postcode=${vars?.get(&apos;postcode&apos;)} reason=${vars?.get(&apos;failReason&apos;)} assertion=${assertionFailures}&quot;
+}</stringProp>
+        <stringProp name="TestPlan.comments">Prints one line per failed request to the container output, which CDP ships to the test suite logs (field log). Search for SAMPLE_FAILED.</stringProp>
+      </JSR223Listener>
+      <hashTree/>
       <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="setUp Thread Group - random loop through UserList.csv">
         <stringProp name="TestPlan.comments">Start reading ID CSV 0-20 times so test starts with a &quot;random&quot; ID each test execution. </stringProp>
         <intProp name="ThreadGroup.num_threads">1</intProp>
@@ -1411,14 +1443,14 @@ for (int i = 0; i &lt; cm.getCookieCount(); i++) {
                 <elementProp name="last" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">true</boolProp>
                   <stringProp name="Argument.name">last</stringProp>
-                  <stringProp name="Argument.value">${lastName}</stringProp>
+                  <stringProp name="Argument.value">Test${randName2}</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                   <boolProp name="HTTPArgument.use_equals">true</boolProp>
                 </elementProp>
                 <elementProp name="first" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">true</boolProp>
                   <stringProp name="Argument.name">first</stringProp>
-                  <stringProp name="Argument.value">${firstName}</stringProp>
+                  <stringProp name="Argument.value">Perf${randName2}</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                   <boolProp name="HTTPArgument.use_equals">true</boolProp>
                 </elementProp>
