@@ -25,7 +25,7 @@ The CRN CSV config is shared by all threads and does not recycle, and it stops a
 
 For a CRN to work on an environment, it must exist in both the Defra ID stub dataset for that environment and the DAL mock. If sign-in fails with a 400 from the id-stub, the CRN is missing from the stub dataset.
 
-`scenarios/data/Postcodes15k.csv` has eight postcodes removed (`NR10 5FE`, `NN8 9TA`, `S1 2LE`, `DE21 4AZ`, `PL33 9YZ`, `NN7 1WG`, `WN3 6XR`, `W1F 8PS`) because the frontend answers 400 "No addresses found for this postcode" for them on perf-test.
+`scenarios/data/Postcodes15k.csv` has eight postcodes removed (`NR10 5FE`, `NN8 9TA`, `S1 2LE`, `DE21 4AZ`, `PL33 9YZ`, `NN7 1WG`, `WN3 6XR`, `W1F 8PS`) because the frontend answers 400 "No addresses found for this postcode" for them on perf-test. Other postcodes in the list may do the same, so step 11 (`POST /business-address-change`) sits in a While controller. On a 400 that contains "No addresses found" it retries with the next postcode, up to 10 attempts. Retried requests are labelled `(retry, no addresses found)` and count as successful, and the container prints `POSTCODE_SKIPPED postcode=… attempt=… reqId=…` for each one. If all 10 attempts fail, the last request is reported as a failure and `POSTCODE_RETRIES_EXHAUSTED` is printed. Any other failure is not retried. The postcode CSV config sits inside the While controller so each retry reads the next line.
 
 The name change step posts generated names (`Perf…` and `Test…` plus a random suffix). It does not post back the name read from the page, because that value is HTML-escaped and grows on every run until it passes the frontend's 100 character limit.
 

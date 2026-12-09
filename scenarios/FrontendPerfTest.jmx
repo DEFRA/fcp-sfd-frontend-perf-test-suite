@@ -130,19 +130,6 @@
         <boolProp name="CacheManager.controlledByThread">false</boolProp>
       </CacheManager>
       <hashTree/>
-      <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV Data Set Config - Postcode">
-        <stringProp name="filename">${JM_SCENARIOS}/data/Postcodes15k.csv</stringProp>
-        <stringProp name="fileEncoding"></stringProp>
-        <stringProp name="variableNames">postcode</stringProp>
-        <boolProp name="ignoreFirstLine">false</boolProp>
-        <stringProp name="delimiter">,</stringProp>
-        <boolProp name="quotedData">false</boolProp>
-        <boolProp name="recycle">true</boolProp>
-        <boolProp name="stopThread">false</boolProp>
-        <stringProp name="shareMode">shareMode.group</stringProp>
-        <stringProp name="TestPlan.comments">&quot;Current thread group&quot; - Postcode will always be sequential in Thread Group.  </stringProp>
-      </CSVDataSet>
-      <hashTree/>
       <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV Data Set Config - CRN">
         <stringProp name="delimiter">,</stringProp>
         <stringProp name="fileEncoding">UTF-8</stringProp>
@@ -685,6 +672,15 @@ for (int i = 0; i &lt; cm.getCookieCount(); i++) {
             </elementProp>
           </HTTPSamplerProxy>
           <hashTree>
+            <JSR223PreProcessor guiclass="TestBeanGUI" testclass="JSR223PreProcessor" testname="Reset postcode retry">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+              <stringProp name="cacheKey">true</stringProp>
+              <stringProp name="script">vars.put(&apos;pcTry&apos;, &apos;0&apos;)
+vars.put(&apos;pcRetry&apos;, &apos;true&apos;)</stringProp>
+            </JSR223PreProcessor>
+            <hashTree/>
             <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Response Assertion">
               <collectionProp name="Asserion.test_strings">
                 <stringProp name="-1731329544">What is your business address?</stringProp>
@@ -696,6 +692,24 @@ for (int i = 0; i &lt; cm.getCookieCount(); i++) {
             </ResponseAssertion>
             <hashTree/>
           </hashTree>
+          <WhileController guiclass="WhileControllerGui" testclass="WhileController" testname="While - retry with next postcode if no addresses found">
+            <stringProp name="WhileController.condition">${__groovy(vars.get(&apos;pcRetry&apos;) == &apos;true&apos;)}</stringProp>
+            <stringProp name="TestPlan.comments">Step 11 is retried with the next line of Postcodes15k.csv while the frontend answers 400 &quot;No addresses found&quot;, up to 10 attempts in total. Any other failure is not retried.</stringProp>
+          </WhileController>
+          <hashTree>
+          <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV Data Set Config - Postcode">
+            <stringProp name="filename">${JM_SCENARIOS}/data/Postcodes15k.csv</stringProp>
+            <stringProp name="fileEncoding"></stringProp>
+            <stringProp name="variableNames">postcode</stringProp>
+            <boolProp name="ignoreFirstLine">false</boolProp>
+            <stringProp name="delimiter">,</stringProp>
+            <boolProp name="quotedData">false</boolProp>
+            <boolProp name="recycle">true</boolProp>
+            <boolProp name="stopThread">false</boolProp>
+            <stringProp name="shareMode">shareMode.group</stringProp>
+            <stringProp name="TestPlan.comments">Inside the While controller so every retry reads the next postcode. &quot;Current thread group&quot; - sequential in the thread group.</stringProp>
+          </CSVDataSet>
+          <hashTree/>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="11. POST /business-address-change" enabled="true">
             <intProp name="HTTPSampler.concurrentPool">6</intProp>
             <stringProp name="HTTPSampler.domain">${BASE_URL_1}</stringProp>
@@ -763,16 +777,39 @@ for (int i = 0; i &lt; cm.getCookieCount(); i++) {
               <stringProp name="TestPlan.comments">Needs to be 2 as this is the first line that contains an address if one exists</stringProp>
             </BoundaryExtractor>
             <hashTree/>
-            <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Response Assertion" enabled="true">
-              <collectionProp name="Asserion.test_strings">
-                <stringProp name="-1965328712">Choose your business address</stringProp>
-              </collectionProp>
-              <stringProp name="Assertion.custom_message"></stringProp>
-              <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
-              <boolProp name="Assertion.assume_success">false</boolProp>
-              <intProp name="Assertion.test_type">16</intProp>
-            </ResponseAssertion>
+            <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Retry with next postcode if no addresses found">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+              <stringProp name="cacheKey">true</stringProp>
+              <stringProp name="script">def tries = (vars.get(&apos;pcTry&apos;) ?: &apos;0&apos;) as int
+def noAddresses = prev.getResponseCode() == &apos;400&apos; &amp;&amp; (prev.getResponseDataAsString() ?: &apos;&apos;).contains(&apos;No addresses found&apos;)
+if (noAddresses &amp;&amp; tries &lt; 9) {
+  vars.put(&apos;pcTry&apos;, (tries + 1).toString())
+  vars.put(&apos;pcRetry&apos;, &apos;true&apos;)
+  prev.setSuccessful(true)
+  prev.setSampleLabel(prev.getSampleLabel() + &apos; (retry, no addresses found)&apos;)
+  println &quot;POSTCODE_SKIPPED postcode=${vars.get(&apos;postcode&apos;)} attempt=${tries + 1} reqId=${vars.get(&apos;reqId&apos;)}&quot;
+} else {
+  vars.put(&apos;pcRetry&apos;, &apos;false&apos;)
+  if (noAddresses) {
+    println &quot;POSTCODE_RETRIES_EXHAUSTED postcode=${vars.get(&apos;postcode&apos;)} attempts=${tries + 1}&quot;
+  }
+}</stringProp>
+            </JSR223PostProcessor>
             <hashTree/>
+            <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Choose your business address (skipped while retrying)">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+              <stringProp name="cacheKey">true</stringProp>
+              <stringProp name="script">if (vars.get(&apos;pcRetry&apos;) != &apos;true&apos; &amp;&amp; !(prev.getResponseDataAsString() ?: &apos;&apos;).contains(&apos;Choose your business address&apos;)) {
+  AssertionResult.setFailure(true)
+  AssertionResult.setFailureMessage(&apos;Test failed: text expected to contain /Choose your business address/&apos;)
+}</stringProp>
+            </JSR223Assertion>
+            <hashTree/>
+          </hashTree>
           </hashTree>
           <IfController guiclass="IfControllerPanel" testclass="IfController" testname="If Controller - no address found" enabled="true">
             <stringProp name="IfController.condition">${__jexl3(&quot;${noAddressFound}&quot; == &quot;0 addresses found&quot;)}</stringProp>
