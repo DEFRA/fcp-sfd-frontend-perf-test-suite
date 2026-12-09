@@ -701,6 +701,14 @@ for (int i = 0; i &lt; cm.getCookieCount(); i++) {
               </collectionProp>
             </HeaderManager>
             <hashTree/>
+            <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Log failed postcode lookup" enabled="true">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+              <stringProp name="cacheKey">true</stringProp>
+              <stringProp name="script">if (prev.getResponseCode() != &apos;200&apos;) { def body = prev.getResponseDataAsString(); def i = body.indexOf(&apos;govuk-error-summary__list&apos;); def j = i &lt; 0 ? -1 : body.indexOf(&apos;&lt;/ul&gt;&apos;, i); def err = j &lt; 0 ? &apos;none&apos; : body.substring(i, j).tokenize().join(&apos; &apos;); println &quot;POSTCODE_LOOKUP_FAILED postcode=${vars.get(&apos;postcode&apos;)} code=${prev.getResponseCode()} error=${err}&quot; }</stringProp>
+            </JSR223PostProcessor>
+            <hashTree/>
             <BoundaryExtractor guiclass="BoundaryExtractorGui" testclass="BoundaryExtractor" testname="Boundary Extractor">
               <stringProp name="BoundaryExtractor.useHeaders">false</stringProp>
               <stringProp name="BoundaryExtractor.refname">addressDetail</stringProp>
