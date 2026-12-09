@@ -766,7 +766,7 @@ for (int i = 0; i &lt; cm.getCookieCount(); i++) {
                 <elementProp name="addresses" elementType="HTTPArgument">
                   <boolProp name="HTTPArgument.always_encode">true</boolProp>
                   <stringProp name="Argument.name">addresses</stringProp>
-                  <stringProp name="Argument.value">${addressDetail}</stringProp>
+                  <stringProp name="Argument.value">${__unescapeHtml(${addressDetail})}</stringProp>
                   <stringProp name="Argument.metadata">=</stringProp>
                   <boolProp name="HTTPArgument.use_equals">true</boolProp>
                 </elementProp>
@@ -1876,7 +1876,7 @@ for (int i = 0; i &lt; cm.getCookieCount(); i++) {
                   <elementProp name="addresses" elementType="HTTPArgument">
                     <boolProp name="HTTPArgument.always_encode">true</boolProp>
                     <stringProp name="Argument.name">addresses</stringProp>
-                    <stringProp name="Argument.value">${addressDetail}</stringProp>
+                    <stringProp name="Argument.value">${__unescapeHtml(${addressDetail})}</stringProp>
                     <stringProp name="Argument.metadata">=</stringProp>
                     <boolProp name="HTTPArgument.use_equals">true</boolProp>
                   </elementProp>
