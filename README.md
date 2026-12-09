@@ -19,7 +19,7 @@ The CDP Platform runs test suites in much the same way it runs any other service
 
 `scenarios/data/UserList.csv` supplies the `CRN` variable to the test plan. It must contain synthetic CRNs only. Never commit real customer CRNs, or any other real customer data, to this repository. This repository is public.
 
-The list holds the `CRN` header line followed by 599 synthetic CRNs (`9500001000` upwards) taken from the performance data in `fcp-dal-upstream-services-mock` (`src/factories/sfd-test-data/performance.js`). Only CRNs linked to exactly one business are included, because the test plan picks the business automatically after sign-in.
+The list holds the `CRN` header line followed by 592 synthetic CRNs (`9500001000` upwards) taken from the performance data in `fcp-dal-upstream-services-mock` (`src/factories/sfd-test-data/performance.js`). Only CRNs linked to exactly one business are included, because the test plan picks the business automatically after sign-in. Seven people (`9500105`, `9500133`, `9500211`, `9500307`, `9500349`, `9500477`, `9500493`) are left out because the mock generated an email with an apostrophe for them, and the mock rejects that email when the plan changes their name.
 
 The CRN CSV config stops a thread when the list runs out, so keep the list at least as long as the number of sign-ins a run needs.
 
