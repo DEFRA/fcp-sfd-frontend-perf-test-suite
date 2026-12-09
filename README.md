@@ -19,7 +19,11 @@ The CDP Platform runs test suites in much the same way it runs any other service
 
 `scenarios/data/UserList.csv` supplies the `CRN` variable to the test plan. It must contain synthetic CRNs only. Never commit real customer CRNs, or any other real customer data, to this repository. This repository is public.
 
-The list is regenerated from the DAL mock performance data. It currently holds the `CRN` header line and nothing else, so no thread can sign in. Do not schedule performance runs until the list has been regenerated.
+The list holds the `CRN` header line followed by 599 synthetic CRNs (`9500001000` upwards) taken from the performance data in `fcp-dal-upstream-services-mock` (`src/factories/sfd-test-data/performance.js`). Only CRNs linked to exactly one business are included, because the test plan picks the business automatically after sign-in.
+
+The CRN CSV config stops a thread when the list runs out, so keep the list at least as long as the number of sign-ins a run needs.
+
+For a CRN to work on an environment, it must exist in both the Defra ID stub dataset for that environment and the DAL mock. If sign-in fails with a 400 from the id-stub, the CRN is missing from the stub dataset.
 
 ## Local Testing with Docker Compose
 
