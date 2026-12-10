@@ -226,11 +226,18 @@
 vars.put(&apos;reqId&apos;, headerLine ? headerLine.substring(headerLine.indexOf(&apos;:&apos;) + 1).trim() : &apos;none&apos;)
 vars.put(&apos;failReason&apos;, &apos;&apos;)
 def code = prev.getResponseCode() ?: &apos;&apos;
-if (code.startsWith(&apos;4&apos;) || code.startsWith(&apos;5&apos;)) {
-  def body = prev.getResponseDataAsString() ?: &apos;&apos;
-  def start = body.indexOf(&apos;govuk-error-summary__list&apos;)
-  def end = start &lt; 0 ? -1 : body.indexOf(&apos;&lt;/ul&gt;&apos;, start)
-  def reason = end &lt; 0 ? &apos;no error summary&apos; : body.substring(start, end).replaceAll(&apos;&lt;[^&gt;]*&gt;&apos;, &apos; &apos;).tokenize().drop(1).join(&apos; &apos;).take(120)
+def isError = code.startsWith(&apos;4&apos;) || code.startsWith(&apos;5&apos;)
+def body = prev.getResponseDataAsString() ?: &apos;&apos;
+def start = body.indexOf(&apos;govuk-error-summary__list&apos;)
+def first = start &lt; 0 ? -1 : body.indexOf(&apos;&lt;li&apos;, start)
+def end = first &lt; 0 ? -1 : body.indexOf(&apos;&lt;/ul&gt;&apos;, first)
+def reason = &apos;&apos;
+if (end &gt;= 0) {
+  reason = body.substring(first, end).replaceAll(&apos;&lt;[^&gt;]*&gt;&apos;, &apos; &apos;).tokenize().join(&apos; &apos;).take(120)
+} else if (isError) {
+  reason = &apos;no error summary&apos;
+}
+if (reason) {
   vars.put(&apos;failReason&apos;, reason)
   prev.setResponseMessage(((prev.getResponseMessage() ?: &apos;&apos;) + &apos; - &apos; + reason).toString())
 }</stringProp>
