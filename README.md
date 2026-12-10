@@ -39,7 +39,7 @@ Every failed request is easy to trace:
 
 ## Slack notifications
 
-The suite has `testpassed` and `testfailed` rules in the CDP portal (Notifications tab) for Perf-test, sent to `#sfd-team-alerts-non-prod`. CDP decides passed or failed from the container exit code. After publishing the report, `entrypoint.sh` exits 1 when the share of failed samples is above `ERROR_RATE_THRESHOLD` (percent, default 1), so `testfailed` means the run had too many failed requests. It also exits 1 when the report or `RESULTS_OUTPUT_S3_PATH` is missing. The report is published either way.
+The suite has `testpassed` and `testfailed` rules in the CDP portal (Notifications tab) for Perf-test, sent to `#sfd-team-alerts-non-prod`. CDP decides passed or failed from the container exit code. After publishing the report, `entrypoint.sh` exits 1 when at least one sample failed, so `testfailed` means the run had a failed request. It also exits 1 when the report or `RESULTS_OUTPUT_S3_PATH` is missing. The report is published either way. Retried "No addresses found" requests count as successful (see Test data).
 
 ## Local Testing with Docker Compose
 
