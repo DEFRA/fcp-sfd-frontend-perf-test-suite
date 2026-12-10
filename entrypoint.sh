@@ -71,5 +71,19 @@ else
    exit 1
 fi
 
-echo "Test execution completed with exit code $?"
+# Fail the run (so CDP sends testfailed) when too many requests failed.
+# The report is already published above.
+ERROR_RATE_THRESHOLD=${ERROR_RATE_THRESHOLD:-1}
+TOTAL=$(($(wc -l < "$REPORTFILE") - 1))
+FAILED=$(grep -c ',false,' "$REPORTFILE")
+if [ "$TOTAL" -gt 0 ]; then
+  RATE=$(awk -v f="$FAILED" -v t="$TOTAL" 'BEGIN { printf "%.2f", f * 100 / t }')
+  echo "Failed samples: $FAILED of $TOTAL ($RATE%), threshold ${ERROR_RATE_THRESHOLD}%"
+  if awk -v r="$RATE" -v t="$ERROR_RATE_THRESHOLD" 'BEGIN { exit !(r > t) }'; then
+    echo "Error rate above threshold, failing the run"
+    exit 1
+  fi
+fi
+
+echo "Test execution completed"
 exit 0
