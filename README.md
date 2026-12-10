@@ -19,7 +19,27 @@ The CDP Platform runs test suites in much the same way it runs any other service
 
 `scenarios/data/UserList.csv` supplies the `CRN` variable to the test plan. It must contain synthetic CRNs only. Never commit real customer CRNs, or any other real customer data, to this repository. This repository is public.
 
-The list is regenerated from the DAL mock performance data. It currently holds the `CRN` header line and nothing else, so no thread can sign in. Do not schedule performance runs until the list has been regenerated.
+The list holds the `CRN` header line followed by 592 synthetic CRNs (`9500001000` upwards) taken from the performance data in `fcp-dal-upstream-services-mock` (`src/factories/sfd-test-data/performance.js`). Only CRNs linked to exactly one business are included, because the test plan picks the business automatically after sign-in. Seven people (`9500105`, `9500133`, `9500211`, `9500307`, `9500349`, `9500477`, `9500493`) are left out because the mock generated an email with an apostrophe for them, and the mock rejects that email when the plan changes their name.
+
+The CRN CSV config is shared by all threads and does not recycle, and it stops a thread when the list runs out. The setUp thread group also reads 0 to 20 lines before the run starts, so keep the list at least 20 entries longer than the number of sign-ins a run needs.
+
+For a CRN to work on an environment, it must exist in both the Defra ID stub dataset for that environment and the DAL mock. If sign-in fails with a 400 from the id-stub, the CRN is missing from the stub dataset.
+
+`scenarios/data/Postcodes15k.csv` has eight postcodes removed (`NR10 5FE`, `NN8 9TA`, `S1 2LE`, `DE21 4AZ`, `PL33 9YZ`, `NN7 1WG`, `WN3 6XR`, `W1F 8PS`) because the frontend answers 400 "No addresses found for this postcode" for them on perf-test. Other postcodes in the list may do the same, so step 11 (`POST /business-address-change`) sits in a While controller. On a 400 that contains "No addresses found" it retries with the next postcode, up to 10 attempts. Retried requests are labelled `(retry, no addresses found)` and count as successful, and the container prints `POSTCODE_SKIPPED postcode=… attempt=… reqId=…` for each one. If all 10 attempts fail, the last request is reported as a failure and `POSTCODE_RETRIES_EXHAUSTED` is printed. Any other failure is not retried. The postcode CSV config sits inside the While controller so each retry reads the next line.
+
+The name change step posts generated names (`Perf…` and `Test…` plus a random suffix). It does not post back the name read from the page, because that value is HTML-escaped and grows on every run until it passes the frontend's 100 character limit.
+
+## Failed requests
+
+Every failed request is easy to trace:
+
+- The report's Errors table and the CSV `responseMessage` show the page's error text, for example `400/Bad Request - No addresses found for this postcode`.
+- The CSV has `reqId` and `failReason` columns. `reqId` is the `X-cdp-request-id` header, which is the nginx `request_id` and the `trace.id` in the service logs.
+- The container prints one `SAMPLE_FAILED label=… code=… reqId=… postcode=… reason=… assertion=…` line per failed request. In the CDP test suite logs, search the `log` field for `SAMPLE_FAILED`.
+
+## Slack notifications
+
+The suite has `testpassed` and `testfailed` rules in the CDP portal (Notifications tab) for Perf-test, sent to `#sfd-team-alerts-non-prod`. CDP decides passed or failed from the container exit code. After publishing the report, `entrypoint.sh` exits 1 when at least one sample failed, so `testfailed` means the run had a failed request. It also exits 1 when the report or `RESULTS_OUTPUT_S3_PATH` is missing. The report is published either way. Retried "No addresses found" requests count as successful (see Test data).
 
 ## Local Testing with Docker Compose
 

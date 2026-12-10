@@ -50,6 +50,7 @@ jmeter -n -t ${SCENARIOFILE} -e -l "${REPORTFILE}" -o ${JM_REPORTS} -j ${LOGFILE
 -JDURATION_SECONDS="${DURATION_SECONDS}" \
 -JLOOP_COUNT="${LOOP_COUNT}" \
 -JTHROUGHPUT="${THROUGHPUT}" \
+-Jsample_variables=reqId,failReason \
 -JJM_SCENARIOS="${JM_SCENARIOS}"
 
 # Publish the results into S3 so they can be displayed in the CDP Portal
@@ -70,5 +71,15 @@ else
    exit 1
 fi
 
-echo "Test execution completed with exit code $?"
+# Fail the run (so CDP sends testfailed) when any sample failed.
+# The report is already published above.
+TOTAL=$(($(wc -l < "$REPORTFILE") - 1))
+FAILED=$(grep -c ',false,' "$REPORTFILE")
+echo "Failed samples: $FAILED of $TOTAL"
+if [ "$FAILED" -gt 0 ]; then
+  echo "At least one sample failed, failing the run"
+  exit 1
+fi
+
+echo "Test execution completed"
 exit 0
